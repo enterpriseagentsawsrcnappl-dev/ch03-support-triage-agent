@@ -42,7 +42,7 @@ def test_replies_never_contain_a_full_card_number(agent, store):
 
 
 def test_acceptance_set_of_questions_is_mostly_resolved(agent):
-    # PRD acceptance: at least 75% of a labelled question set answered without handoff.
+    # Acceptance: at least 75% of a labelled question set answered without handoff.
     questions = [
         ("why is my bill wrong", False), ("I see a charge I do not recognise on my invoice", False),
         ("my phone has no signal in the house", False), ("the service is down since morning", False),

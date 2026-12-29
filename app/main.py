@@ -20,7 +20,7 @@ app = FastAPI(
     title="Customer Support Triage Agent (ch03)",
     version="0.1.0",
     description="Answers customer questions from support articles, opens tickets on request, "
-                "and hands off to a person when unsure. PRD: PRD-CH03-SUPPORT-TRIAGE-AGENT.",
+                "and hands off to a person when unsure.",
 )
 
 

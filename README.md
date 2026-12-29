@@ -5,7 +5,52 @@ opens tickets and schedules callbacks through a small set of guarded tools, and 
 is unsure or when the customer asks for a person. Account numbers and card numbers are masked before any reply
 or stored text.
 
-PRD: [PRD-CH03-SUPPORT-TRIAGE-AGENT](../../../PRDs/PRD-CH03-SUPPORT-TRIAGE-AGENT.md)
+## Architecture and flow diagrams
+
+Full diagrams, each with a short description, are in `docs/`: [architecture](docs/architecture.md), [request flow](docs/request-flow.md), [agentic flow](docs/agentic-flow.md), [MCP and agent invocations](docs/mcp-agent-invocations.md).
+
+```mermaid
+flowchart LR
+  API["FastAPI app/main.py"] --> Agent["SupportTriageAgent app/agent.py"]
+  MCP["MCP server app/mcp_server.py"] --> Tools["app/tools.py"]
+  Agent --> Tools
+  Tools --> Store["app/store.py Store"]
+```
+
+```mermaid
+sequenceDiagram
+  participant C as Customer
+  participant API as app/main.py
+  participant A as SupportTriageAgent
+  C->>API: POST /v1/conversations/messages with X-Account-Id
+  API->>A: handle(account_id, message)
+  A-->>API: Reply with answer or handoff
+  API-->>C: ReplyOut
+```
+
+```mermaid
+stateDiagram-v2
+  [*] --> AccountLookup
+  AccountLookup --> Handoff: account missing
+  AccountLookup --> PersonCheck: account found
+  PersonCheck --> Handoff: person requested
+  PersonCheck --> Classify: no request for a person
+  Classify --> Handoff: low confidence
+  Classify --> Answer: article found
+  Answer --> [*]
+  Handoff --> [*]
+```
+
+```mermaid
+sequenceDiagram
+  participant H as MCP client
+  participant MCP as app/mcp_server.py
+  participant T as app/tools.py
+  H->>MCP: ticket.create(account_id, summary, intent)
+  MCP->>T: create_ticket
+  T-->>MCP: masked ticket
+  MCP-->>H: result
+```
 
 ## Architecture
 
@@ -73,7 +118,7 @@ unknown account, handoff on low confidence, general handoff); masking of card an
 
 Acceptance criteria covered offline:
 - `test_acceptance_set_of_questions_is_mostly_resolved`: 12 synthetic questions, at least 75% resolved without
-  handoff. This is a small in-repo set, not the 200-question PRD set.
+  handoff. This is a small in-repo set, not a 200-question labelled set.
 - `test_customer_asking_for_a_person_is_handed_off`: handoff within one turn.
 - `test_replies_never_contain_a_full_card_number`: masking checked on seeded values.
 
@@ -81,11 +126,11 @@ Acceptance criteria covered offline:
 
 - No test calls AWS. `BedrockModel` (Amazon Bedrock Converse) runs only when `TRIAGE_MODEL_PROVIDER=bedrock`
   and AWS credentials are present; that branch is not run.
-- The PRD's AWS services are not implemented: Amazon Connect, Amazon Bedrock Agents, Amazon Bedrock Knowledge
+- The planned AWS services are not implemented: Amazon Connect, Amazon Bedrock Agents, Amazon Bedrock Knowledge
   Bases, Amazon Bedrock Guardrails, Amazon DynamoDB (the project stores records in PostgreSQL instead), AWS Lambda.
 - Not measured: the 200-question resolution rate on a labelled set, and the p95 response time under 4 seconds.
   Neither is claimed.
-- AWS deployment (infrastructure as code), dashboards and the runbook (PRD week 2) are not part of this project.
+- AWS deployment (infrastructure as code), dashboards and the runbook are not part of this project.
 
 ## Docker check
 
